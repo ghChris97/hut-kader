@@ -636,30 +636,35 @@
     };
   }
 
-  /* Eigene Bewertung: gewichteter Schnitt der Attribut-Gruppen, sonst OVR. */
   /* Groesse in cm aus 6' 1" */
   function heightCm(h) { var m = /(\d+)'\s*(\d+)/.exec(h || ''); return m ? Math.round(((+m[1]) * 12 + (+m[2])) * 2.54) : 0; }
-  /* Groesse als Wert, sanft ansteigend und ohne harte Grenze bei 2 m:
-     Feldspieler 1,70 m = 40, 1,85 m = 61, 2,00 m = 83, 2,10 m = 97
-     Goalies     1,78 m = 40, 1,88 m = 58, 2,00 m = 80, 2,08 m = 94 */
+  /* Groesse als Wert 0-99 (nur noch fuer Anzeigen): Feldspieler 1,70 m = 40, 2,00 m = 83; Goalies 1,78 m = 40, 2,00 m = 80 */
   function sizeScore(p) {
     var cm = heightCm(p.hgt); if (!cm) return 60;
     var base = p.k === 'g' ? 178 : 170, step = p.k === 'g' ? 1.8 : 1.43;
     return Math.max(0, Math.min(99, 40 + (cm - base) * step));
   }
-  /* Eigene Bewertung: gewichteter Schnitt aus OVR, Attributgruppen und Groesse.
+  /* Eigene Bewertung: gewichteter Schnitt aus OVR und Attributgruppen.
+     Groesse ist ein gedeckelter Zuschlag in OVR-Punkten (1,70 m = 0, ab 2,00 m voll):
+     Stuermer hoechstens +1, Verteidiger +2, Goalies +3 (Goalies: 1,78 m = 0, ab 2,00 m voll).
      Fehlt ein Gewicht, zaehlt OVR normal (1), Groesse egal (0). */
+  var SIZE_CAP = { F: 1, D: 2, G: 3 };
+  function sizeBonus(p) {
+    var cm = heightCm(p.hgt); if (!cm) return 0;
+    var g = p.k === 'g' || p.pos === 'G', t = g ? (cm - 178) / 22 : (cm - 170) / 30;
+    t = Math.max(0, Math.min(1, t));
+    return (g ? SIZE_CAP.G : (p.pos === 'LD' || p.pos === 'RD') ? SIZE_CAP.D : SIZE_CAP.F) * t;
+  }
   function rating(weights) {
     weights = weights || {};
     var wOf = function (k, d) { return weights[k] == null || weights[k] === '' ? d : +weights[k] || 0; };
-    var keys = Object.keys(GROUPS), wO = wOf('ovr', 1), wS = wOf('size', 0) * 0.5, wG = wOf('gsize', 0) * 0.35, sum = wO + wS;
+    var keys = Object.keys(GROUPS), wO = wOf('ovr', 1), useS = wOf('size', 0) > 0, useG = wOf('gsize', 0) > 0, sum = wO;
     keys.forEach(function (k) { sum += wOf(k, 0); });
     return function (p) {
-      if (p.k !== 's') { var gs = wO + wG; if (!wG || !gs) return p.ovr; return Math.round((wO * p.ovr + wG * sizeScore(p)) / gs * 10) / 10; }
-      if (!sum) return p.ovr;
-      var v = wO * p.ovr + wS * sizeScore(p);
-      keys.forEach(function (k) { var w = wOf(k, 0); if (w) v += w * avg(p, GROUPS[k]); });
-      return Math.round(v / sum * 10) / 10;
+      if (p.k !== 's') return Math.round((p.ovr + (useG ? sizeBonus(p) : 0)) * 10) / 10;
+      var v = sum ? wO * p.ovr : p.ovr;
+      if (sum) { keys.forEach(function (k) { var w = wOf(k, 0); if (w) v += w * avg(p, GROUPS[k]); }); v = v / sum; }
+      return Math.round((v + (useS ? sizeBonus(p) : 0)) * 10) / 10;
     };
   }
 
@@ -743,6 +748,6 @@
 
   root.HUT = { uniqueBoosts: uniqueBoosts, takenElsewhere: takenElsewhere, stripTaken: stripTaken, bestPartners: bestPartners, optimize: optimize, comboMatches: comboMatches, evalLine: evalLine, combosFor: combosFor, upgrades: upgrades,
     nearMisses: nearMisses, fillers: fillers, specialTeams: specialTeams, rating: rating, evaluate: evaluate,
-    lineupPlayers: lineupPlayers, key: key, GROUPS: GROUPS, heightCm: heightCm, sizeScore: sizeScore, sidesD: sidesD, mixedPair: mixedPair,
+    lineupPlayers: lineupPlayers, key: key, GROUPS: GROUPS, heightCm: heightCm, sizeScore: sizeScore, sizeBonus: sizeBonus, sidesD: sidesD, mixedPair: mixedPair,
     captainTeams: captainTeams, DIVISIONS: DIVISIONS, bonusUpgrades: bonusUpgrades };
 })(typeof window !== 'undefined' ? window : globalThis);
