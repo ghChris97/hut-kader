@@ -11,11 +11,13 @@ const PER_MODEL_MS = 40_000;  // Supabase beendet eine Funktion nach 150 s, desh
 const TOTAL_MS = 135_000;
 
 const PROMPT = `Das Bild zeigt eine Aufstellung aus "Hockey Ultimate Team" (EA SPORTS NHL), als Screenshot oder als Foto vom Fernseher.
-Lies JEDE sichtbare Spielerkarte aus. Pro Karte:
+Lies JEDE sichtbare Karte aus (Spieler UND Trainer). Pro Karte:
+- kind: "coach" bei einer Trainerkarte (Schriftzug "COACH", Anzug statt Trikot, keine OVR-Zahl oben links), sonst "player"
 - name: Vor- und Nachname genau wie auf der Karte, in Grossbuchstaben (z. B. "TYLER BERTUZZI")
 - ovr: die grosse Zahl oben links auf der Karte
 - pos: die Position auf der Karte oder darueber (LW, C, RW, LD, RD, G; deutsche Kuerzel umrechnen: LA=LW, RA=RW, LV=LD, RV=RD, Torhueter=G)
 - line: die Reihe, falls erkennbar (z. B. "Angriff 1", "Verteidigung 2", "Goalies"), sonst leer
+Bei Trainerkarten: name = Name des Trainers, ovr = 0, pos leer. Die Zahl unten rechts (z. B. 27) ist das Spieljahr, NICHT die OVR.
 Lass nichts weg und erfinde nichts. Ist ein Name nur teilweise lesbar, gib den lesbaren Teil zurueck.`;
 
 const SCHEMA = {
@@ -25,7 +27,7 @@ const SCHEMA = {
       type: "ARRAY",
       items: {
         type: "OBJECT",
-        properties: { name: { type: "STRING" }, ovr: { type: "INTEGER" }, pos: { type: "STRING" }, line: { type: "STRING" } },
+        properties: { kind: { type: "STRING", enum: ["player", "coach"] }, name: { type: "STRING" }, ovr: { type: "INTEGER" }, pos: { type: "STRING" }, line: { type: "STRING" } },
         required: ["name", "ovr"],
       },
     },

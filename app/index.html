@@ -115,6 +115,12 @@ p{margin:0 0 10px}
 .gm .slot.chg-new .img{outline:3px solid #3ddc84;outline-offset:1px;box-shadow:0 0 12px rgba(61,220,132,.55)} .gm .slot.chg-mov .img{outline:3px solid #ffc83d;outline-offset:1px}
 .chgt{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);z-index:3;font:800 9px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:3px 5px;border-radius:3px;background:#3ddc84;color:#07130c} .chg-mov .chgt{background:#ffc83d;color:#1a1300}
 .chgbox{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px;border:1px solid #3ddc84;border-radius:var(--r);background:rgba(61,220,132,.08);font-size:13px} .chgbox .btn{flex:none}
+.cotile{aspect-ratio:3/4.2;border-radius:4px;background:linear-gradient(160deg,#1d4a5a,#0d2430);border:1px solid #2f6f80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;box-sizing:border-box;width:100%}
+.cotile span{font:800 10px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:#8fe3f5} .cotile b{font:800 13px/1.1 var(--display);text-transform:uppercase;color:#fff} .cotile img{width:30px;height:30px;object-fit:contain} .cotile.sm b{font-size:10px} .cotile.sm img{width:20px;height:20px} .cotile.sm span{font-size:8px}
+.cogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px} .cokt{position:relative}
+.corec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:0 0 12px} .corh{display:flex;gap:12px;align-items:center} .corh .cotile{width:54px;flex:none} .corh .chip{margin-left:4px}
+.cord summary{cursor:pointer;margin-top:6px;color:var(--ice)} .cor{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .cor span:first-child{flex:1}
+.pkc2 .cotile{width:58px} .pkr .mc .cotile{width:58px}
 .nwhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px} .nwhd h2{margin:0}
 .nwnav{display:flex;align-items:center;gap:8px} .nwnav button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--ice);font-size:18px;line-height:1;padding:0}
 .nwdots{display:flex;gap:4px;padding:5px 8px;border:1px solid var(--line2);border-radius:20px;max-width:150px;overflow:hidden} .nwdots i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--line2)} .nwdots i.on{background:var(--ice)}
@@ -248,8 +254,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--line2);outline:none}
 .kt{position:relative;min-width:0}
 .kt .kxf{display:flex;gap:3px;margin-top:4px}
 .kt .kxf img{width:22px;height:22px}
-.kt .kdel{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
-.kt .kdel svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
+.kt .kdel,.cokt .kdel{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.kt .kdel svg,.cokt .kdel svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
 .kt .pl{width:100%}
 .pl{min-width:0;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit}
 /* Knoepfe zentrieren ihren Inhalt sonst senkrecht: bei unterschiedlich langen Namen verrutschen die Bilder */
@@ -616,7 +622,7 @@ details>summary{font:700 15px/1.2 var(--display);letter-spacing:.1em;text-transf
 var D=null, byKey={}, byName={}, teamName={}, typeName={};
 var S={newsSeen:'', cap:'', ap:'', coach:'', strict:true, dHand:'', game:'', upMax:'', upTol:'3', prio:'bal', seenNewer:0, captain:'auto', useRating:false,
        weights:{ovr:1,skating:1,shooting:1,hands:1,checking:1,defense:1,size:0,gsize:0}, lastSeen:'', prevSeen:''};
-var VERSIONS=null; var VD={}, VER='', V={owned:[],locks:{},bans:{},lineups:[],xfOn:{}};  /* Daten je NHL-Version */
+var VERSIONS=null; var VD={}, VER='', V={owned:[],locks:{},bans:{},lineups:[],xfOn:{},coaches:[]};  /* Daten je NHL-Version */
 var SHARED=null;   /* geteilter Kader aus einem Link: nur ansehen */
 var RES=null;      /* letzte Optimierung, wird bei jeder Aenderung verworfen */
 var UI={q:'', pos:'', type:'', min:'', sort:'ovr', limit:40, open:null, stat:{}, xf:'', hgt:'', hand:'', onlyNew:false, onlyMine:false,
@@ -649,7 +655,7 @@ function load(){
   }catch(e){}
 }
 function save(){
-  RES=null;
+  RES=null; AUTOC=undefined; CRANK=null;
   if(VER) VD[VER]=V;
   var out={v:VD}; for(var k in S) out[k]=S[k];
   try{localStorage.setItem('hutkader',JSON.stringify(out));}catch(e){}
@@ -680,7 +686,36 @@ var IC={
 function owned(){return (SHARED||V.owned).map(function(k){return byKey[k];}).filter(Boolean);}
 function isOwned(c){return (SHARED||V.owned).indexOf(key(c))>=0;}
 function valFn(){return S.useRating?HUT.rating(S.weights):function(p){return p.ovr;};}
-function opts(){return {prev:SHARED?null:V.prevLineup,coach:S.coach,strict:S.strict,cap:parseFloat(S.cap)||0,w:PRIO[S.prio]||PRIO.bal,val:valFn(),locks:SHARED?{}:V.locks,bans:SHARED?{}:V.bans,captain:S.captain,dHand:S.dHand,forceCaptain:S.forceCap!==false};}
+/* ---------- Coaches ---------- */
+var AUTOC, CRANK=null;
+function coachByName(n){return (D.coaches||[]).filter(function(c){return c.name===n;})[0];}
+function ownCoaches(){return SHARED?[]:V.coaches.filter(coachByName);}
+function normName(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();}
+function coachFromText(n){ var t=normName(n); if(!t) return null; return (D.coaches||[]).filter(function(c){return normName(c.name)===t;})[0]||null; }
+function optsWith(coach){var o=opts(true); o.coach=coach; return o;}
+/* Automatisch: der eigene Coach, mit dem die Aufstellung am staerksten wird */
+function curCoach(){
+  if(S.coach!=='auto') return S.coach||'';
+  if(AUTOC!==undefined) return AUTOC;
+  var list=ownCoaches(); if(!list.length){AUTOC=''; return AUTOC;}
+  var best='', bestRaw=-1e9, prevC=V.lastCoach||'';
+  list.forEach(function(n){ var raw=HUT.optimize(D,owned(),optsWith(n)).totals.raw+(n===prevC?0.001:0); if(raw>bestRaw){bestRaw=raw; best=n;} });
+  AUTOC=best; if(!SHARED) V.lastCoach=best; return AUTOC;
+}
+/* Alle Coaches durchrechnen (fuer den Vorschlag in den Reihen) */
+function coachRanking(){
+  if(CRANK) return CRANK;
+  var o=owned(), mine=ownCoaches(), rows=[{name:'',own:true,r:HUT.optimize(D,o,optsWith(''))}];
+  D.coaches.forEach(function(c){ rows.push({name:c.name,own:mine.indexOf(c.name)>=0,r:HUT.optimize(D,o,optsWith(c.name))}); });
+  rows.forEach(function(x){x.raw=x.r.totals.raw;});
+  rows.sort(function(a,b){return b.raw-a.raw||(b.own?1:0)-(a.own?1:0);});
+  CRANK=rows; return rows;
+}
+function coachTile(name,small){
+  var c=coachByName(name)||{meta:[]}, tm=(D.lists.team||[]).filter(function(t){return t.name===c.meta[0];})[0];
+  return '<div class="cotile'+(small?' sm':'')+'"><span>Coach</span><b>'+esc(name)+'</b>'+(tm&&tm.logo?lg(tm.logo,tm.name,''):'')+'</div>';
+}
+function opts(noCoach){return {prev:SHARED?null:V.prevLineup,coach:noCoach?'':curCoach(),strict:S.strict,cap:parseFloat(S.cap)||0,w:PRIO[S.prio]||PRIO.bal,val:valFn(),locks:SHARED?{}:V.locks,bans:SHARED?{}:V.bans,captain:S.captain,dHand:S.dHand,forceCaptain:S.forceCap!==false};}
 function result(){
   if(!RES){ RES=HUT.optimize(D,owned(),opts());
     if(!SHARED){ var oldL=V.prevLineup; V.prevLineup={f:RES.forwards.map(function(l){return arrange(l.players,['LW','C','RW']).map(key);}),d:RES.defense.map(function(l){return HUT.sidesD(l.players,S.dHand).map(key);}),g:RES.goalies.map(key)}; if(oldL&&JSON.stringify(oldL)!==JSON.stringify(V.prevLineup)) V.diffBase=oldL; try{if(VER) VD[VER]=V; var out={v:VD}; for(var k in S) out[k]=S[k]; localStorage.setItem('hutkader',JSON.stringify(out));}catch(e){} }
@@ -1007,13 +1042,20 @@ function viewKader(){
   var ns=newSince(), up=o.filter(function(c){return c.upd>ns;});
   h+=imp+'<div class="searchwrap">'+IC.search+'<input type="search" id="kq" placeholder="Im Kader suchen" aria-label="Im Kader suchen" value="'+esc(UI.kq||'')+'" autocomplete="off"></div>';
   if(up.length) h+='<p class="note ok">Aufgewertet seit deinem letzten Besuch: '+up.map(function(c){return esc(nice(c.n))+' ('+c.ovr+')';}).join(', ')+'.</p>';
-  h+='<div id="kgroups">'+kGroups(o)+'</div>';
+  h+='<div id="kgroups">'+kGroups(o)+'</div>'+kCoachHtml();
   if(UI.sel){ var n=Object.keys(UI.sel).length;
     h+='<div class="selbar" role="toolbar"><span><b>'+n+'</b> ausgewählt</span><button class="btn ghost sm" id="sel-all">Alle</button><button class="btn ghost sm" id="sel-cancel">Abbrechen</button><button class="btn sm danger" id="sel-del"'+(n?'':' disabled')+'>Entfernen</button></div>'; }
   else if(!SHARED&&o.length) h+='<p class="small mute" style="margin-top:12px">Tipp: Karte gedrückt halten, um mehrere auszuwählen und zu entfernen.</p>';
   view.innerHTML=h;
 }
 
+function kCoachHtml(){
+  if(SHARED) return '';
+  var mine=ownCoaches();
+  return '<h2>Coaches <span class="count">'+mine.length+'</span></h2><div class="cogrid">'+mine.map(function(n){return '<div class="cokt">'+coachTile(n)+'<button class="kdel" data-corm="'+esc(n)+'" aria-label="Coach '+esc(n)+' entfernen">'+IC.x+'</button></div>';}).join('')+
+    '</div><div class="field" style="margin-top:8px"><select id="co-add" aria-label="Coach hinzufügen"><option value="">+ Coach hinzufügen …</option>'+D.coaches.filter(function(c){return mine.indexOf(c.name)<0;}).map(function(c){return '<option value="'+esc(c.name)+'">'+esc(c.name+' ('+(c.meta[0]||'')+')')+'</option>';}).join('')+'</select></div>';
+}
+function addCoach(n){ if(!n||V.coaches.indexOf(n)>=0) return false; V.coaches.push(n); if(!S.coach) S.coach='auto'; return true; }
 function kGroups(o){
   var q=(UI.kq||'').trim().toLowerCase(), h='';
   if(q) o=o.filter(function(c){return [c.n,c.tmn,c.ctn,c.nat,c.pos,c.lgn].join(' ').toLowerCase().indexOf(q)>=0;});
@@ -1180,8 +1222,8 @@ function reqHtml(r){
         return '<span class="k'+(inL[ab]?' hit':'')+'">'+(lg?'<img src="'+esc(D.meta.img_base+lg)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+esc(ab)+(inL[ab]?' ×'+inL[ab]:'')+'</span>';}).join('')+'</div></div>'+
       '<span class="st '+(cst.active?'ok':'no')+'">'+cst.count+' / '+cst.need+'</span></div>';
   }
-  if(S.coach){
-    var co=(D.coaches||[]).filter(function(c){return c.name===S.coach;})[0];
+  if(curCoach()){
+    var co=coachByName(curCoach());
     if(co){
       h+='<div class="reqh">Trainer '+esc(co.name)+'</div>';
       var groups={};
@@ -1201,7 +1243,7 @@ function reqHtml(r){
     }
   }
   if(!h) return '';
-  return '<h2>Bedingungen für die Boni</h2><div class="card">'+h+'</div>'+(S.coach?'':'<p class="legend">Kein Trainer gewählt. Im Setup einstellen, dann stehen hier auch seine Bedingungen.</p>');
+  return '<h2>Bedingungen für die Boni</h2><div class="card">'+h+'</div>'+(curCoach()?'':'<p class="legend">Kein Trainer gewählt. Im Setup einstellen oder Coaches im Kader eintragen, dann stehen hier auch seine Bedingungen.</p>');
 }
 function openFull(){
   var src=document.getElementById('gm'); if(!src) return;
@@ -1329,6 +1371,32 @@ function captainHtml(t,r){
   }
   return '<p class="note warn">Captain '+esc(card?nice(card.n):'')+': '+c.count+' von '+c.need+' Spielern aus den Zielteams'+(c.inLineup?'':', und die Captain-Karte ist nicht aufgestellt')+'. Der Bonus '+lab+' greift nicht.'+why+'</p>';
 }
+function coachDelta(a,b){
+  var ta=a.r.totals, tb=b.r.totals, p=[], f=function(v,d){return (v>0?'+':'')+(d?v.toFixed(d):Math.round(v)).toString().replace('.',',');};
+  if(Math.abs(ta.avg-tb.avg)>=0.05) p.push(f(ta.avg-tb.avg,1)+' Ø OVR');
+  if(ta.ap!==tb.ap) p.push(f(ta.ap-tb.ap)+' AP');
+  if(Math.abs(ta.salBoost-tb.salBoost)>0.01) p.push(f(ta.salBoost-tb.salBoost,1)+'M$ Cap');
+  return p.join(' · ')||'gleich stark';
+}
+function coachRecHtml(){
+  var rows=coachRanking(), cur=curCoach(), curRow=rows.filter(function(x){return x.name===cur;})[0]||rows[0];
+  var mine=rows.filter(function(x){return x.own&&x.name;}), bestOwn=mine[0];
+  var h='<div class="corec"><div class="corh">'+(cur?coachTile(cur,true):'')+'<div><div class="small mute">Coach'+(S.coach==='auto'?' (automatisch)':'')+'</div><b>'+(cur?esc(cur):'Kein Coach')+'</b>';
+  if(bestOwn&&bestOwn.name!==cur&&bestOwn.raw>curRow.raw+0.01) h+='<div class="small"><span class="up">Besser: <b>'+esc(bestOwn.name)+'</b> ('+coachDelta(bestOwn,curRow)+')</span> <button class="chip" data-setcoach="'+esc(bestOwn.name)+'">Einsetzen</button></div>';
+  else if(bestOwn&&!cur&&bestOwn.raw<=curRow.raw+0.01) h+='<div class="small mute">Deine Coaches bringen dieser Aufstellung keinen Bonus.</div>';
+  else if(bestOwn) h+='<div class="small up">Das ist dein bester Coach für diese Aufstellung.</div>';
+  else h+='<div class="small mute">Noch kein Coach im Kader eingetragen.</div>';
+  h+='</div></div>';
+  var ref=bestOwn&&bestOwn.raw>curRow.raw?bestOwn:curRow, better=rows.filter(function(x){return !x.own&&x.raw>ref.raw+0.5;});
+  var inner='';
+  if(mine.length>1||(mine.length&&cur!==mine[0].name)) inner+='<div class="small mute" style="margin:6px 0 2px">Deine Coaches</div>'+mine.map(function(x){return '<div class="cor"><span>'+(x.name===cur?'✓ ':'')+esc(x.name)+'</span><span class="small">'+(x.name===cur?'aktuell':coachDelta(x,curRow))+'</span>'+(x.name===cur||S.coach==='auto'&&x===bestOwn?'':'<button class="chip" data-setcoach="'+esc(x.name)+'">Einsetzen</button>')+'</div>';}).join('');
+  if(better.length){ var top=better[0], same=better.filter(function(x){return Math.abs(x.raw-top.raw)<0.01;}).length-1;
+    inner+='<div class="small mute" style="margin:8px 0 2px">Hast du noch nicht</div>'+better.slice(0,3).map(function(x){var c=coachByName(x.name); return '<div class="cor"><span>'+esc(x.name)+' <span class="mute small">'+esc(c.meta[0]||'')+'</span></span><span class="small up">'+coachDelta(x,ref)+'</span></div>';}).join('')+(same>2?'<div class="small mute">… und weitere gleich gute.</div>':'');
+  }
+  if(inner) h+='<details class="cord"><summary class="small">Coaches vergleichen</summary>'+inner+'</details>';
+  if(S.coach!=='auto'&&mine.length) h+='<button class="chip" data-setcoach="auto" style="margin-top:6px">Immer automatisch den besten wählen</button>';
+  return h+'</div>';
+}
 function viewReihen(){
   var o=owned();
   if(!o.length){view.innerHTML=sharedHtml()+'<div class="center"><h2>Noch keine Karten im Kader</h2><p class="mute">Der Optimierer rechnet mit den Karten, die du besitzt. Lege sie zuerst unter Karten an.</p><a class="btn" href="#karten">Karten suchen</a></div>';return;}
@@ -1345,6 +1413,7 @@ function viewReihen(){
     (capt?'<div class="'+(capt.active?'a':'bad')+'"><b>C '+capt.count+'/'+capt.need+'</b><span>'+(capt.active?'aktiv':'aus')+'</span></div>':'')+
     '</div>';
   var miss=[]; if(r.missing.f) miss.push(r.missing.f+' Sturmreihe'+(r.missing.f>1?'n':'')); if(r.missing.d) miss.push(r.missing.d+' Verteidigungsreihe'+(r.missing.d>1?'n':'')); if(r.missing.g) miss.push(r.missing.g+' Goalie'+(r.missing.g>1?'s':''));
+  if(!saved&&!SHARED) h+=coachRecHtml();
   h+='<div class="rtop"><div class="seg" role="group" aria-label="Ansicht"><button id="rv-ov" aria-pressed="'+(UI.rv!=='det')+'">Übersicht</button><button id="rv-det" aria-pressed="'+(UI.rv==='det')+'">Detail</button></div>'+
     (UI.rv!=='det'?'<button class="btn ghost sm icon" id="gm-full" aria-label="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>':'')+'</div>';
   if(UI.rv!=='det'){ h+=overviewHtml(r); }
@@ -1366,7 +1435,7 @@ function viewReihen(){
   if(!saved){
   }
   h+='<details id="d-st"'+(UI.dSt?' open':'')+'><summary>Powerplay und Unterzahl</summary><div>'+stHtml(r)+'</div></details>';
-  h+='<p class="small mute" style="margin-top:16px">Priorität: '+esc(w.label)+'. '+(S.coach?'Coach: '+esc(S.coach)+'.':'Kein Coach gewählt.')+(S.useRating?' Eigene Bewertung aktiv.':'')+' Ändern unter Setup.</p>';
+  h+='<p class="small mute" style="margin-top:16px">Priorität: '+esc(w.label)+'. '+(curCoach()?'Coach: '+esc(curCoach())+(S.coach==='auto'?' (automatisch)':'')+'.':'Kein Coach gewählt.')+(S.useRating?' Eigene Bewertung aktiv.':'')+' Ändern unter Setup.</p>';
   view.innerHTML=h;
 }
 
@@ -1473,8 +1542,13 @@ function viewAnalyse(){
 /* Auswahl-Pack: welche Karte bringt der Aufstellung am meisten? */
 function pkState(){ if(!UI.pk) UI.pk={k:[],res:null}; return UI.pk; }
 function pkRank(){
-  var st=pkState(), base=result(), out=[];
+  var st=pkState(); result(); var base=HUT.optimize(D,owned(),opts()), out=[]; /* gleiche Ausgangslage (letzte Aufstellung) wie bei den Vergleichen */
   st.k.forEach(function(k){
+    if(k.indexOf('coach:')===0){ var cn=k.slice(6), pc={k:'coach:',id:cn,n:cn,coach:1};
+      if(V.coaches.indexOf(cn)>=0){ out.push({c:pc,own:1,d:0}); return; }
+      var rc=HUT.optimize(D,owned(),optsWith(cn)), b1=base.totals, b2=rc.totals, ptc=function(r){return r.totals.ovrSum-(r.goalies[1]?r.goalies[1].ovr:0);};
+      out.push({c:pc,at:{t:'coach'},out:[],pts:ptc(rc)-ptc(base),vd:b2.valSum-b1.valSum,sb:b2.salBoost-b1.salBoost,d:b2.raw-b1.raw,avg:b2.avg-b1.avg,ap:b2.ap-b1.ap,bo:b2.boostOvr-b1.boostOvr,mx:(b2.mixed||0)-(b1.mixed||0),capLost:false});
+      return; }
     var c=byKey[k]; if(!c) return;
     if(isOwned(c)){ out.push({c:c,own:1,d:0}); return; }
     var r2=HUT.optimize(D,owned().concat([c]),opts()), at=findSlot(r2,k), t1=base.totals, t2=r2.totals;
@@ -1483,7 +1557,9 @@ function pkRank(){
     var pts=function(r){return r.totals.ovrSum-(r.goalies[1]?r.goalies[1].ovr:0);};
     out.push({c:c,at:at,out:outP,pts:pts(r2)-pts(base),vd:t2.valSum-t1.valSum,sb:t2.salBoost-t1.salBoost,d:t2.raw-t1.raw,avg:t2.avg-t1.avg,ap:t2.ap-t1.ap,bo:t2.boostOvr-t1.boostOvr,mx:(t2.mixed||0)-(t1.mixed||0),capLost:!!(t1.captain&&t1.captain.active&&!(t2.captain&&t2.captain.active))});
   });
-  out.sort(function(a,b){return (a.own?1:0)-(b.own?1:0)||b.d-a.d;});
+  /* Winzige Unterschiede (Stabilitaets-/Positionsbonus) zaehlen nicht als Gewinn; wer nicht spielt, bringt nichts */
+  out.forEach(function(x){ if(!x.own&&(!x.at||x.d<0.1)) x.d=Math.min(x.d,0); });
+  out.sort(function(a,b){return (a.own?1:0)-(b.own?1:0)||(b.at?1:0)-(a.at?1:0)||b.d-a.d;});
   return out;
 }
 /* Gesamtfazit: warum die Empfehlung vor den anderen liegt */
@@ -1532,19 +1608,19 @@ function pkFazit(res){
 function pkHtml(){
   if(!owned().length) return '<p class="small mute">Lege zuerst deinen Kader an.</p>';
   var st=pkState(), h='';
-  h+='<div class="pkcand">'+st.k.map(function(k,i){var c=byKey[k]; return c?'<div class="pkc2"><button class="mc" data-card="'+k+'">'+img(c)+'<i>'+c.ovr+'</i></button><button class="pkdel" data-pkdel="'+i+'" aria-label="'+esc(nice(c.n))+' entfernen">'+IC.x+'</button></div>':'';}).join('')+
+  h+='<div class="pkcand">'+st.k.map(function(k,i){ if(k.indexOf('coach:')===0) return '<div class="pkc2">'+coachTile(k.slice(6),true)+'<button class="pkdel" data-pkdel="'+i+'" aria-label="Coach entfernen">'+IC.x+'</button></div>'; var c=byKey[k]; return c?'<div class="pkc2"><button class="mc" data-card="'+k+'">'+img(c)+'<i>'+c.ovr+'</i></button><button class="pkdel" data-pkdel="'+i+'" aria-label="'+esc(nice(c.n))+' entfernen">'+IC.x+'</button></div>':'';}).join('')+
     '<button class="pkadd" id="pk-add"><span>+</span>Karte</button><label class="pkadd" for="pk-cam"><span>'+IC.camera+'</span>Foto</label><input type="file" id="pk-cam" accept="image/*" capture="environment" hidden><label class="pkadd" for="pk-file"><span>'+IC.image+'</span>Bild</label><input type="file" id="pk-file" accept="image/*" hidden></div>';
   if(st.msg) h+='<p class="small mute">'+esc(st.msg)+'</p>';
   if(st.k.length>=2||st.res) h+='<p><button class="btn" id="pk-run" style="width:100%">Empfehlung berechnen</button></p>';
   if(st.res){
     h+=st.res.map(function(x,i){
       var c=x.c, k=key(c), best=i===0&&x.d>0;
-      var where=x.own?'Hast du schon':!x.at?'Würde nicht spielen':(x.at.t==='f'?(x.at.i+1)+'. Sturmreihe':x.at.t==='d'?(x.at.i+1)+'. Verteidigungsreihe':(x.at.i?'Backup':'Starting')+'-Goalie')+(x.out&&x.out.length?' statt '+x.out.map(function(p){return esc(nice(p.n))+' ('+p.ovr+')';}).join(', '):' · füllt eine freie Stelle');
+      var where=x.own?'Hast du schon':x.at&&x.at.t==='coach'?'Coach'+(curCoach()?' statt '+esc(curCoach()):'')+(x.d>0?'':' · bringt dir nichts'):!x.at?'Würde nicht spielen':(x.at.t==='f'?(x.at.i+1)+'. Sturmreihe':x.at.t==='d'?(x.at.i+1)+'. Verteidigungsreihe':(x.at.i?'Backup':'Starting')+'-Goalie')+(x.out&&x.out.length?' statt '+x.out.map(function(p){return esc(nice(p.n))+' ('+p.ovr+')';}).join(', '):' · füllt eine freie Stelle');
       var dd=function(v,dig){var s=(v>0?'+':'')+(dig?v.toFixed(dig):Math.round(v)); return '<b class="'+(v>0.0001?'up':v<-0.0001?'dn':'')+'">'+s.replace('.',',')+'</b>';};
       var tk=SHARED||x.own?'':'<button class="pktk'+(st.take===k?' on':'')+'" data-pktake="'+k+'" aria-label="'+esc(nice(c.n))+' genommen" aria-pressed="'+(st.take===k)+'">'+(st.take===k?IC.check:'')+'</button>';
-      return '<div class="pkr'+(best?' best':'')+'">'+tk+'<button class="mc" data-card="'+k+'">'+img(c)+'</button><div class="pkrt"><div class="pkrn">'+(best?'<span class="recl">Empfehlung</span> ':'')+'<b>'+esc(nice(c.n))+'</b> <span class="mute">'+c.ovr+' · '+esc(c.pos)+'</span></div>'+
+      return '<div class="pkr'+(best?' best':'')+'">'+tk+(c.coach?'<div class="mc">'+coachTile(c.n,true)+'</div>':'<button class="mc" data-card="'+k+'">'+img(c)+'</button>')+'<div class="pkrt"><div class="pkrn">'+(best?'<span class="recl">Empfehlung</span> ':'')+'<b>'+esc(nice(c.n))+'</b> <span class="mute">'+(c.coach?'Coach':c.ovr+' · '+esc(c.pos))+'</span></div>'+
         '<div class="small">'+where+'</div>'+(x.own||!x.at?'':'<div class="pkrs">Ø OVR '+dd(x.avg,1)+' · AP '+dd(x.ap)+' · OVR-Boni '+dd(x.bo)+(x.mx>0?'<br><span class="up">+ Verteidigerpaar mit Links-/Rechtsschütze (One-Timer)</span>':x.mx<0?'<br><span class="dn">− Verteidigerpaar verliert Links-/Rechts-Mischung</span>':'')+(x.at&&x.at.t==='g'&&x.at.i?'<br><span class="mute">Backup-Goalie spielt kaum: zählt nur für Boni und Gehalt</span>':'')+(x.capLost?'<br><span class="dn">Captain-Bonus fällt weg</span>':'')+'</div>')+'</div></div>';
-    }).join('')+pkFazit(st.res)+(st.take&&byKey[st.take]?'<p><button class="btn" id="pk-take" style="width:100%">'+esc(nice(byKey[st.take].n))+' in den Kader übernehmen</button></p>':(SHARED?'':'<p class="small mute">Hake die Karte an, die du aus dem Pack genommen hast – sie kommt dann in deinen Kader.</p>'))+'<p class="small mute">Bewertet wird wie beim Optimierer (Priorität aus dem Setup): Stärke der Aufstellung, AP, Cap-Bonus und – wenn im Setup eingestellt – Schusshand der Verteidigerpaare. Tippe auf eine Karte für Details und „In meinen Reihen testen“.</p>';
+    }).join('')+pkFazit(st.res)+(st.take&&(byKey[st.take]||st.take.indexOf('coach:')===0)?'<p><button class="btn" id="pk-take" style="width:100%">'+esc(byKey[st.take]?nice(byKey[st.take].n):'Coach '+st.take.slice(6))+' in den Kader übernehmen</button></p>':(SHARED?'':'<p class="small mute">Hake die Karte an, die du aus dem Pack genommen hast – sie kommt dann in deinen Kader.</p>'))+'<p class="small mute">Bewertet wird wie beim Optimierer (Priorität aus dem Setup): Stärke der Aufstellung, AP, Cap-Bonus und – wenn im Setup eingestellt – Schusshand der Verteidigerpaare. Tippe auf eine Karte für Details und „In meinen Reihen testen“.</p>';
   }
   return h;
 }
@@ -1552,7 +1628,7 @@ function pkScan(file){
   var st=pkState(); st.msg='Gemini liest das Bild …'; st.res=null; viewAnalyse();
   prepImage(file).then(scanImage).then(function(cs){
     var found=matchScan(cs), n=0;
-    found.forEach(function(f){ if(f.sel&&st.k.indexOf(f.sel)<0){ st.k.push(f.sel); n++; } });
+    found.forEach(function(f){ var fk=f.coach?'coach:'+f.coach:f.sel; if(fk&&st.k.indexOf(fk)<0){ st.k.push(fk); n++; } });
     st.msg=n?n+' Karte'+(n>1?'n':'')+' erkannt. Prüf kurz, ob es die richtigen Versionen sind (antippen für Details).':'Keine Karte erkannt. Füge sie über „+ Karte“ hinzu.';
     viewAnalyse();
   }).catch(function(e){ st.msg=(e&&e.message)||'Das Einlesen ist fehlgeschlagen.'; viewAnalyse(); });
@@ -1563,10 +1639,17 @@ document.addEventListener('click',function(e){
   if(t.id==='pk-add'){ e.preventDefault(); e.stopPropagation(); openCardPick(0,function(k){ if(st.k.indexOf(k)<0) st.k.push(k); st.res=null; viewAnalyse(); },true,true); return; }
   if(t.dataset.pkdel!=null){ st.k.splice(+t.dataset.pkdel,1); st.res=null; viewAnalyse(); return; }
   if(t.dataset.pktake!=null){ st.take=st.take===t.dataset.pktake?null:t.dataset.pktake; viewAnalyse(); return; }
+  if(t.id==='pk-take'&&st.take&&st.take.indexOf('coach:')===0){ var cn=st.take.slice(6); addCoach(cn); UI.pk=null; UI.up=null; save(); viewAnalyse(); toast('Coach '+cn+' in den Kader übernommen'); return; }
   if(t.id==='pk-take'){ var tk=st.take, c=byKey[tk]; if(!c) return; if(V.owned.indexOf(tk)<0) V.owned.push(tk); UI.pk=null; UI.up=null; save(); viewAnalyse(); toast(nice(c.n)+' in den Kader übernommen'); return; }
   if(t.id==='pk-run'){ t.textContent='Rechne …'; setTimeout(function(){ st.res=pkRank(); st.msg=''; viewAnalyse(); },30); }
 },true);
 document.addEventListener('change',function(e){ if(e.target&&(e.target.id==='pk-file'||e.target.id==='pk-cam')&&e.target.files[0]) pkScan(e.target.files[0]); },true);
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-corm],[data-setcoach]'); if(!t||SHARED) return;
+  e.preventDefault(); e.stopPropagation();
+  if(t.dataset.corm!=null){ var n=t.dataset.corm; if(!window.confirm('Coach '+n+' wirklich aus dem Kader entfernen?')) return; V.coaches=V.coaches.filter(function(x){return x!==n;}); if(S.coach===n) S.coach='auto'; UI.up=null; save(); viewKader(); return; }
+  S.coach=t.dataset.setcoach; UI.up=null; save(); viewReihen(); toast(S.coach==='auto'?'Coach wird automatisch gewählt':'Coach: '+S.coach);
+},true);
 /* Reihen-Baukasten: eine Reihe aus beliebigen Karten */
 function lbState(){ if(!UI.lb) UI.lb={t:'f',k:[null,null,null]}; return UI.lb; }
 function lbHtml(){
@@ -1586,10 +1669,10 @@ function lbHtml(){
     var names={}, dup=ps.some(function(p){ if(names[p.n]) return true; names[p.n]=1; });
     if(dup) h+='<p class="note warn">Ein Spieler darf nur einmal in der Reihe stehen.</p>';
     else{
-      var l=HUT.evalLine(ps,HUT.combosFor(D,isD?'defense':'forwards',S.coach),valFn());
+      var l=HUT.evalLine(ps,HUT.combosFor(D,isD?'defense':'forwards',curCoach()),valFn());
       h+='<div class="line"><div class="linehead"><strong>Boni dieser Kombi</strong><div class="pills">'+pillsFor(l.boosts)+'</div></div>'+lineSum(l)+
         l.active.map(function(c){return '<div class="combo">'+(c.src==='Coach'?'Coach: ':'')+comboHtml(c)+' <b>'+boostLabel(c)+'</b></div>';}).join('')+'</div>';
-      if(!l.active.length) h+='<p class="small mute">Mit dieser Kombination greift kein Bonus'+(S.coach?' (auch keiner vom Coach '+esc(S.coach)+')':'')+'.</p>';
+      if(!l.active.length) h+='<p class="small mute">Mit dieser Kombination greift kein Bonus'+(curCoach()?' (auch keiner vom Coach '+esc(curCoach())+')':'')+'.</p>';
       h+='<p class="small">Gehalt der Reihe: <b style="color:var(--sal)">'+money(ps.reduce(function(s,p){return s+(p.sal||0);},0))+'</b></p>';
     }
   } else if(!ps.some(Boolean)) h+='<p class="small mute">Tippe auf einen Platz und wähle eine Karte, auch eine, die du nicht hast. Oder setz einen Spieler und lass die App die besten Partner suchen.</p>';
@@ -1626,7 +1709,7 @@ function bpRun(){
   if(st.src==='all'){ var lo=+st.lo||0, hi=+st.hi||999; pool=D.cards.filter(function(c){return c.ovr>=lo&&c.ovr<=hi;}); }
   else { pool=owned(); if(!S.strict) slots=slots.map(function(){return isD?['LD','RD']:['LW','C','RW'];}); }
   var w=PRIO[S.prio]||PRIO.bal;
-  st.bp=HUT.bestPartners(D,fixed,slots,pool,{line:isD?'defense':'forwards',coach:S.coach,val:valFn(),w:w,n:8});
+  st.bp=HUT.bestPartners(D,fixed,slots,pool,{line:isD?'defense':'forwards',coach:curCoach(),val:valFn(),w:w,n:8});
 }
 function openCardPick(slot,cb,anyPos,notOwned){
   var el=document.getElementById('picker'), st=lbState(), isD=st.t==='d';
@@ -1722,8 +1805,11 @@ function viewSetup(){
   var caps=(D.captains||[]).map(function(c){return byKey[c.k+c.id];}).filter(function(c){return c&&isOwned(c);});
   var co=(D.coaches||[]).filter(function(c){return c.name===S.coach;})[0], capC=S.captain&&S.captain!=='auto'?byKey[S.captain]:null, w=PRIO[S.prio]||PRIO.bal;
   var grp=function(id,title,sum,body){ return '<details class="sg" data-sg="'+id+'"'+(UI.sg&&UI.sg[id]?' open':'')+'><summary><span><b>'+title+'</b><small>'+sum+'</small></span></summary><div>'+body+'</div></details>'; };
-  h+=grp('team','Coach &amp; Captain',esc(S.coach||'Kein Coach')+' · '+(S.captain==='auto'?'Captain automatisch':S.captain===''?'ohne Captain':esc(capC?nice(capC.n):'Captain')),
-     '<div class="field"><label for="s-coach">Coach</label><select id="s-coach"><option value="">Kein Coach</option>'+D.coaches.map(function(c){return opt(c.name,c.name+' ('+(c.meta[0]||'')+')',S.coach);}).join('')+'</select></div>'+
+  var mineC=ownCoaches();
+  h+=grp('team','Coach &amp; Captain',(S.coach==='auto'?(curCoach()?esc(curCoach())+' (automatisch)':'Coach automatisch'):esc(S.coach||'Kein Coach'))+' · '+(S.captain==='auto'?'Captain automatisch':S.captain===''?'ohne Captain':esc(capC?nice(capC.n):'Captain')),
+     '<div class="field"><label for="s-coach">Coach</label><select id="s-coach">'+opt('auto','Automatisch: bester eigener Coach',S.coach)+opt('','Kein Coach',S.coach)+
+       (mineC.length?'<optgroup label="Deine Coaches">'+mineC.map(function(n){var c=coachByName(n); return opt(n,n+' ('+(c.meta[0]||'')+')',S.coach);}).join('')+'</optgroup>':'')+
+       '<optgroup label="Alle Coaches">'+D.coaches.filter(function(c){return mineC.indexOf(c.name)<0;}).map(function(c){return opt(c.name,c.name+' ('+(c.meta[0]||'')+')',S.coach);}).join('')+'</optgroup></select><small>'+(mineC.length?'Du hast '+mineC.length+' Coach'+(mineC.length>1?'es':'')+' im Kader.':'Noch kein Coach im Kader – trag deine Coaches unter Kader ein oder lies sie per Foto ein.')+'</small></div>'+
      '<div class="field"><label for="s-captain">Captain</label><select id="s-captain">'+opt('auto','Automatisch wählen',S.captain)+opt('','Ohne Captain rechnen',S.captain)+caps.map(function(c){return opt(key(c),c.n+' ('+c.ovr+' '+c.ctn+')',S.captain);}).join('')+'</select><small>Du hast '+caps.length+' von '+((D.captains||[]).length)+' Captain-Karten.</small></div>');
   h+=grp('budget','Cap &amp; Ability Points',(S.cap?'Cap '+money(parseFloat(S.cap)):'ohne Cap')+' · '+(S.ap?S.ap+' AP':'AP nicht gesetzt'),
      '<div class="two"><div class="field"><label for="s-cap">Salary Cap (Mio. $)</label><input id="s-cap" type="number" inputmode="decimal" min="0" step="0.5" placeholder="ohne Cap" value="'+esc(S.cap)+'"></div>'+
@@ -1884,6 +1970,10 @@ function cardsForName(name){
 function matchScan(list){
   var found=[], seen={};
   list.forEach(function(it){
+    var co=coachFromText(it.name||'');
+    if(!co&&String(it.kind||'').toLowerCase()==='coach'){ var last=normName(it.name).split(' ').pop(), cand=(D.coaches||[]).filter(function(c){return normName(c.name).split(' ').pop()===last;}); if(cand.length===1) co=cand[0]; }
+    if(co&&(String(it.kind||'').toLowerCase()==='coach'||!(+it.ovr>=45))){ if(seen['coach:'+co.name]) return; seen['coach:'+co.name]=1; found.push({coach:co.name,cards:[],on:V.coaches.indexOf(co.name)<0,sure:true,token:it.name}); return; }
+    if(String(it.kind||'').toLowerCase()==='coach'){ found.push({cards:[],token:it.name+' (Coach)',on:false}); return; }
     var cards=cardsForName(it.name||''); if(!cards.length){found.push({cards:[],token:it.name,ovr:it.ovr,on:false}); return;}
     var shown=+it.ovr||0, pos=String(it.pos||'').toUpperCase(); pos=POSMAP[pos]!==undefined?POSMAP[pos]:pos;
     // Im Spiel steht die OVR inklusive Reihen-Bonus, deshalb auch 1 bis 2 Punkte darunter zulassen
@@ -1916,11 +2006,12 @@ function viewImport(){
   if(I.step==='scan'){view.innerHTML=h+'<p>'+esc(I.msg)+'</p><progress aria-label="Fortschritt"></progress><p class="small mute" style="margin-top:10px">Das Bild geht zum Auslesen an Google Gemini. Das dauert meist 10 bis 40 Sekunden, wenn Gemini ausgelastet ist auch länger.</p><p><button class="btn ghost" id="imp-cancel">Abbrechen</button></p>';return;}
   if(I.step==='paste'){view.innerHTML=h+'<p class="small mute">Öffne den Screenshot in Google Lens, tippe auf „Text auswählen" und dann auf „Kopieren". Füge den Text hier ein:</p><textarea id="imp-text" rows="8" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ice)" aria-label="Kopierter Text"></textarea><div class="btns" style="margin-top:10px"><button class="btn" id="imp-paste-go">Namen suchen</button><button class="btn ghost" id="imp-x">Abbrechen</button></div>';return;}
   if(I.step==='error'){view.innerHTML=h+'<p class="note warn">'+esc(I.msg)+'</p><div class="btns">'+(I.files&&I.files.length?'<button class="btn" id="imp-retry">Nochmal versuchen</button>':'')+'<button class="btn ghost" id="imp-paste">Stattdessen Text einfügen</button><button class="btn ghost" id="imp-x">Zurück zum Kader</button></div>';return;}
-  var ok=I.found.filter(function(f){return f.cards.length;}), bad=I.found.filter(function(f){return !f.cards.length;});
+  var ok=I.found.filter(function(f){return f.cards.length||f.coach;}), bad=I.found.filter(function(f){return !f.cards.length&&!f.coach;});
   if(!ok.length){view.innerHTML=h+'<p class="note warn">Auf dem Bild wurde keine Karte erkannt, die es in den Daten gibt. Am besten klappt ein Screenshot oder ein gerades Foto der ganzen Aufstellung.</p><div class="btns"><button class="btn ghost" id="imp-x">Zurück zum Kader</button></div>';return;}
   var n=ok.filter(function(f){return f.on;}).length;
   h+='<p class="small mute">'+ok.length+' Karten erkannt. Prüf bei jeder, ob die Version stimmt. Die Zahl im Spiel enthält Reihen-Boni, deshalb steht dort manchmal 1 bis 2 mehr als auf der Karte. Karten, die du schon hast, sind abgewählt.</p><div>';
   I.found.forEach(function(f,i){
+    if(f.coach){ h+='<div class="imprt"><input type="checkbox" data-impon="'+i+'"'+(f.on?' checked':'')+' aria-label="Coach '+esc(f.coach)+' übernehmen"><div class="art">'+coachTile(f.coach,true)+'</div><div><select data-impco="'+i+'" aria-label="Coach">'+D.coaches.map(function(c){return opt(c.name,'Coach '+c.name+' · '+(c.meta[0]||'')+(V.coaches.indexOf(c.name)>=0?' (im Kader)':''),f.coach);}).join('')+'</select><div class="small mute">gelesen: '+esc(f.token)+' · als Coach erkannt</div></div></div>'; return; }
     if(!f.cards.length) return;
     var c=byKey[f.sel];
     h+='<div class="imprt"><input type="checkbox" data-impon="'+i+'"'+(f.on?' checked':'')+' aria-label="'+esc(nice(c.n))+' übernehmen"><div class="art" data-card="'+key(c)+'"><div class="ovr" style="font-size:18px">'+c.ovr+'</div>'+img(c)+'</div><div><select data-impsel="'+i+'" aria-label="Karte für '+esc(nice(c.n))+'">'+
@@ -2029,7 +2120,7 @@ document.addEventListener('click',function(e){
     case 'imp-cancel': if(UI.imp) UI.imp.cancel=true; if(SCAN_CTRL) SCAN_CTRL.abort(); break;
     case 'imp-paste-go': runPaste(document.getElementById('imp-text').value); break;
     case 'imp-ok':
-      var n=0; UI.imp.found.forEach(function(f){ if(f.on&&V.owned.indexOf(f.sel)<0){V.owned.push(f.sel); n++;} });
+      var n=0; UI.imp.found.forEach(function(f){ if(!f.on) return; if(f.coach){ if(addCoach(f.coach)) n++; } else if(V.owned.indexOf(f.sel)<0){V.owned.push(f.sel); n++;} });
       UI.imp=null; UI.up=null; save(); viewKader(); toast(n+(n===1?' Karte':' Karten')+' übernommen'); break;
     case 'chg-ok': V.diffBase=null; save(); viewReihen(); break;
     case 'ap-auto': apAuto(result()); UI.dAp=true; save(); viewReihen(); break;
@@ -2102,6 +2193,8 @@ view.addEventListener('change',function(e){
   else if(d.w){S.weights[d.w]=+t.value; UI.up=null; save();}
   else if(d.xf){ if(t.checked) V.xfOn[d.xf]=1; else delete V.xfOn[d.xf]; UI.dAp=true; var keep=RES; save(); RES=keep; viewReihen(); }
   else if(d.impon!==undefined){UI.imp.found[+d.impon].on=t.checked; viewImport();}
+  else if(d.impco!==undefined){var fc=UI.imp.found[+d.impco]; fc.coach=t.value; fc.on=V.coaches.indexOf(t.value)<0; viewImport();}
+  else if(t.id==='co-add'&&t.value){ addCoach(t.value); save(); viewKader(); toast('Coach '+t.value+' hinzugefügt'); }
   else if(d.impsel!==undefined){UI.imp.found[+d.impsel].sel=t.value; UI.imp.found[+d.impsel].on=!isOwned(byKey[t.value]); UI.imp.found[+d.impsel].sure=true; viewImport();}
 });
 view.addEventListener('toggle',function(e){
@@ -2128,13 +2221,15 @@ loadData().then(function(d){
   D=d; LOGO=null; DUPS=null; D.xf=D.xf||{}; D.captains=D.captains||[];
   VER=String(d.meta.version||((d.meta.img_base||'').match(/NHL(\d+)/)||[])[1]||'');
   var v=VD[VER]||{};
-  V={owned:(v.owned||[]).slice(),locks:v.locks||{},bans:v.bans||{},lineups:v.lineups||[],xfOn:v.xfOn||{},prevLineup:v.prevLineup||null,diffBase:v.diffBase||null};
+  V={owned:(v.owned||[]).slice(),locks:v.locks||{},bans:v.bans||{},lineups:v.lineups||[],xfOn:v.xfOn||{},prevLineup:v.prevLineup||null,diffBase:v.diffBase||null,coaches:(v.coaches||[]).slice()};
   d.cards.forEach(function(c){byKey[key(c)]=c; (byName[c.n]=byName[c.n]||[]).push(c);});
   d.lists.team.forEach(function(t){teamName[t.id]=t.name;});
   d.lists.card_type.forEach(function(t){typeName[t.abbr]=t.name;});
   d.lists.xfactor.forEach(function(x){xfLogo[x.id]=x.logo;});
   document.getElementById('game').textContent=d.meta.game||(VER?'NHL '+VER:'');
-  if(S.coach && !d.coaches.some(function(c){return c.name===S.coach;})) S.coach='';
+  if(S.coach && S.coach!=='auto' && !d.coaches.some(function(c){return c.name===S.coach;})) S.coach='';
+  V.coaches=V.coaches.filter(function(n){return d.coaches.some(function(c){return c.name===n;});});
+  if(S.coach && S.coach!=='auto' && V.coaches.indexOf(S.coach)<0) V.coaches.push(S.coach);
   if(new URLSearchParams(location.search).get('g')&&!new URLSearchParams(location.search).get('k')) S.game=VER;
   var today=String(d.meta.updated).slice(0,10);
   if(S.lastSeen!==today){S.prevSeen=S.lastSeen||''; S.lastSeen=today; save();}
