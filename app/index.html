@@ -1147,6 +1147,14 @@ function arrange(players,order){
     var pref=free.filter(function(i){ return (p.hand==='L'&&i===0)||(p.hand==='R'&&i===out.length-1); })[0];
     out[pref!=null?pref:free[0]]=p;
   });
+  /* Bully: der Beste am Bully gehoert in die Mitte. Ein gelernter Center tauscht schon bei kleinem Vorsprung,
+     ein Fluegelspieler nur bei grossem Unterschied (ab 8 Punkten). */
+  var ci=order.indexOf('C');
+  if(ci>=0&&out[ci]){
+    var fo=function(p){return p&&p.a&&p.a[22]!=null?+p.a[22]:null;}, best=ci;
+    out.forEach(function(p,i){ if(i!==ci&&p&&fo(p)!=null&&fo(out[ci])!=null&&fo(p)-fo(out[ci])>=(p.pos==='C'?3:8)&&(best===ci||fo(p)>fo(out[best]))) best=i; });
+    if(best!==ci){ var tmp=out[ci]; out[ci]=out[best]; out[best]=tmp; }
+  }
   return out;
 }
 function hasBonus(l){return l&&(l.boosts.overall||l.boosts.salary||l.boosts.ability_points);}
